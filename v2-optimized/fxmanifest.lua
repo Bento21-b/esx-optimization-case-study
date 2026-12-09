@@ -2,8 +2,8 @@ fx_version 'cerulean'
 game 'gta5'
 lua54 'yes'
 
-author 'Your Name'
-description '[CASE STUDY v2-OPTIMIZED] Refactored ESX Farm Market: 0.00-0.01ms idle resmon, hardened server validation, cached async oxmysql, clean NUI lifecycle'
+author 'Supawit Sukprasert (Ball)'
+description 'Case Study v2 (After Refactor): optimized ESX farm market with dynamic sleep, server-side validation, cached oxmysql, and NUI cleanup'
 version '2.0.0'
 
 shared_scripts {
