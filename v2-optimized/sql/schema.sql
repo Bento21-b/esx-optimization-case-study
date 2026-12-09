@@ -1,6 +1,4 @@
--- [FIX #3] Optimized Schema with Composite Index for O(log N) lookups
--- Eliminates full table scans when aggregating or querying player sales history.
-
+-- เพิ่ม Composite Index (identifier, created_at) ลด Full Table Scan เมื่อ log โตขึ้น
 CREATE TABLE IF NOT EXISTS `kuro_farm_sales_log` (
     `id` INT UNSIGNED NOT NULL AUTO_INCREMENT,
     `identifier` VARCHAR(64) NOT NULL,
@@ -9,5 +7,5 @@ CREATE TABLE IF NOT EXISTS `kuro_farm_sales_log` (
     `total_price` INT UNSIGNED NOT NULL,
     `created_at` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
     PRIMARY KEY (`id`),
-    INDEX `idx_identifier_created` (`identifier`, `created_at` DESC)
+    INDEX `idx_identifier_created` (`identifier`, `created_at`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
