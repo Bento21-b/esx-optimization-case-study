@@ -1,4 +1,3 @@
-// [FIX #4] Clean NUI lifecycle: ESC handler, server-close sync, anti-double-click lock, never sends price!
 (() => {
     'use strict';
 
@@ -17,7 +16,7 @@
 
     function closeUI() {
         box.style.display = 'none';
-        fetch(`https://${GetParentResourceName()}/close`, { method: 'POST', body: '{}' });
+        fetch(`https://${GetParentResourceName()}/close`, { method: 'POST', body: '{}' }).catch(() => {});
     }
 
     async function sellItem(itemKey, btn) {
@@ -36,6 +35,9 @@
             if (res.ok && res.summary) {
                 updateStats(res.summary);
             }
+        } catch {
+            msgEl.style.color = '#fca5a5';
+            msgEl.textContent = 'ไม่สามารถเชื่อมต่อเซิร์ฟเวอร์ได้';
         } finally {
             isSubmitting = false;
             btn.disabled = false;
