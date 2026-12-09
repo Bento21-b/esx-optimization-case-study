@@ -1,11 +1,5 @@
--- ============================================================================
--- [CASE STUDY v1-BUGGY] Server Script
--- Contains intentional security and database bottlenecks.
--- ============================================================================
+-- v1 (Before): ยิง query ซ้ำทุกครั้งที่เปิดเมนู, เชื่อราคาจาก client และวน insert ทีละชิ้น
 
--- [ISSUE #3] MySQL Bottleneck:
--- Queries the entire sales log table on EVERY menu open without any caching
--- or proper composite index. Under 200+ players, this causes DB thread stalls.
 ESX.RegisterServerCallback('kuro_farm_v1:getSummary', function(source, cb)
     local xPlayer = ESX.GetPlayerFromId(source)
     if not xPlayer then return cb({ totalEarned = 0, totalSold = 0 }) end
@@ -15,7 +9,6 @@ ESX.RegisterServerCallback('kuro_farm_v1:getSummary', function(source, cb)
         { xPlayer.getIdentifier() }
     )
 
-    -- Aggregates thousands of rows in Lua instead of SQL/cache!
     local totalEarned, totalSold = 0, 0
     for i = 1, #(rows or {}) do
         totalEarned = totalEarned + (rows[i].total_price or 0)
@@ -25,11 +18,6 @@ ESX.RegisterServerCallback('kuro_farm_v1:getSummary', function(source, cb)
     cb({ totalEarned = totalEarned, totalSold = totalSold })
 end)
 
--- [ISSUE #2] Critical Server-Side Exploits:
--- 1. Trusts client-supplied `unitPrice` (executor can pass price = 9999999!)
--- 2. Does NOT verify `amount > 0` or integer (negative amount / NaN exploit!)
--- 3. Does NOT verify player distance to any SellZone (sell from anywhere on map!)
--- 4. No server-side lock/cooldown (rapid double-trigger race condition!)
 RegisterNetEvent('kuro_farm_v1:sellItem', function(itemName, amount, unitPrice)
     local src = source
     local xPlayer = ESX.GetPlayerFromId(src)
@@ -38,10 +26,9 @@ RegisterNetEvent('kuro_farm_v1:sellItem', function(itemName, amount, unitPrice)
     local invItem = xPlayer.getInventoryItem(itemName)
     if invItem and invItem.count >= amount then
         xPlayer.removeInventoryItem(itemName, amount)
-        local payout = amount * unitPrice -- EXPLOITABLE!
+        local payout = amount * unitPrice
         xPlayer.addMoney(payout)
 
-        -- [ISSUE #3] Synchronous-style repeated INSERT inside hot path per item
         for _ = 1, amount do
             MySQL.insert.await(
                 'INSERT INTO kuro_farm_sales_log (identifier, item_name, amount, total_price) VALUES (?, ?, ?, ?)',
