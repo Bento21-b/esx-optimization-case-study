@@ -2,8 +2,8 @@ fx_version 'cerulean'
 game 'gta5'
 lua54 'yes'
 
-author 'Your Name'
-description '[CASE STUDY v1-BUGGY] Legacy ESX Farm Market with intentional performance, security, DB, and NUI issues'
+author 'Supawit Sukprasert (Ball)'
+description 'Case Study v1 (Before Refactor): legacy ESX farm market script with performance, security, DB, and NUI issues'
 version '1.0.0'
 
 shared_scripts {
