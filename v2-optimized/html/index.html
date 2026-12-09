@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8" />
+    <title>Farm Market v2 (Optimized)</title>
+    <style>
+        body { font-family: "Segoe UI", sans-serif; color: #f3f4f6; background: transparent; margin: 0; }
+        #box { display: none; width: 440px; margin: 12vh auto; background: #0f0f15; padding: 22px; border-radius: 14px; border: 1px solid rgba(220,38,38,0.45); box-shadow: 0 20px 50px rgba(0,0,0,0.6); }
+        h3 { margin: 0 0 6px; }
+        #stats { color: #9ca3af; font-size: 13px; margin: 0 0 14px; }
+        #msg { min-height: 20px; font-size: 13px; margin-bottom: 10px; color: #86efac; }
+        .row { display: flex; justify-content: space-between; align-items: center; padding: 10px 12px; margin-bottom: 8px; background: #181822; border-radius: 8px; }
+        button { padding: 7px 14px; border: none; border-radius: 7px; background: #dc2626; color: #fff; font-weight: 600; cursor: pointer; }
+        button:disabled { opacity: 0.5; cursor: not-allowed; }
+        #close { width: 100%; margin-top: 8px; background: #262633; }
+    </style>
+</head>
+<body>
+    <div id="box">
+        <h3 id="title">Market</h3>
+        <p id="stats"></p>
+        <div id="msg"></div>
+        <div id="items"></div>
+        <button id="close">ปิดหน้าต่าง (ESC)</button>
+    </div>
+    <script src="app.js"></script>
+</body>
+</html>
