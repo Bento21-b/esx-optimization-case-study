@@ -1,8 +1,3 @@
--- ============================================================================
--- [CASE STUDY v2-OPTIMIZED] Client Script
--- Fixes Issue #1 (Resmon Spike) and Issue #4 (Stuck NUI Focus & Event Spam).
--- ============================================================================
-
 local isMenuOpen = false
 local activeZoneId = nil
 
@@ -15,12 +10,12 @@ local function closeMenu()
 end
 
 local function openMenu(zone)
-    if isMenuOpen then return end
+    if isMenuOpen or IsPauseMenuActive() then return end
     isMenuOpen = true
     activeZoneId = zone.id
 
     ESX.TriggerServerCallback('kuro_farm_v2:getSummary', function(summary)
-        if not isMenuOpen then return end -- Guard if closed/died while waiting for callback
+        if not isMenuOpen then return end
         SetNuiFocus(true, true)
         SendNUIMessage({
             action = 'open',
@@ -32,8 +27,7 @@ local function openMenu(zone)
     end)
 end
 
--- [FIX #1] Dynamic Sleep + Vector Math + Cached Ped/Coords
--- Idle resmon drops from ~0.35-0.70ms (v1) to 0.00-0.01ms (v2) when away from zones.
+-- Dynamic Sleep: เช็กห่างลงเมื่ออยู่ไกลจุดตลาด และดึง ped/coords แค่ครั้งเดียวต่อรอบ
 CreateThread(function()
     local zones = Config.SellZones
     local zoneCount = #zones
@@ -42,40 +36,42 @@ CreateThread(function()
         local sleep = 1000
 
         if not isMenuOpen then
-            local ped = PlayerPedId()              -- Cached ONCE per tick
-            local pCoords = GetEntityCoords(ped)   -- Cached ONCE per tick
-            local nearestZone = nil
-            local nearestDist = 999999.0
+            local ped = PlayerPedId()
+            if not IsEntityDead(ped) and not IsPedInAnyVehicle(ped, false) then
+                local pCoords = GetEntityCoords(ped)
+                local nearestZone = nil
+                local nearestDist = math.huge
 
-            for i = 1, zoneCount do
-                local zone = zones[i]
-                local dist = #(pCoords - zone.coords) -- Fast C-level vector math
-                if dist < nearestDist then
-                    nearestDist = dist
-                    nearestZone = zone
-                end
-            end
-
-            if nearestZone then
-                if nearestDist <= Config.DrawDistance then
-                    sleep = 0
-                    DrawMarker(
-                        1,
-                        nearestZone.coords.x, nearestZone.coords.y, nearestZone.coords.z - 1.0,
-                        0.0, 0.0, 0.0, 0.0, 0.0, 0.0,
-                        1.5, 1.5, 0.8,
-                        220, 38, 38, 160,
-                        false, true, 2, false, nil, nil, false
-                    )
-
-                    if nearestDist <= Config.InteractDistance then
-                        ESX.ShowHelpNotification(('กด ~INPUT_CONTEXT~ เพื่อขายผลผลิต (%s)'):format(nearestZone.label))
-                        if IsControlJustReleased(0, 38) then
-                            openMenu(nearestZone)
-                        end
+                for i = 1, zoneCount do
+                    local zone = zones[i]
+                    local dist = #(pCoords - zone.coords)
+                    if dist < nearestDist then
+                        nearestDist = dist
+                        nearestZone = zone
                     end
-                elseif nearestDist <= Config.MidCheckDistance then
-                    sleep = 250
+                end
+
+                if nearestZone then
+                    if nearestDist <= Config.DrawDistance then
+                        sleep = 0
+                        DrawMarker(
+                            1,
+                            nearestZone.coords.x, nearestZone.coords.y, nearestZone.coords.z - 1.0,
+                            0.0, 0.0, 0.0, 0.0, 0.0, 0.0,
+                            1.5, 1.5, 0.8,
+                            220, 38, 38, 160,
+                            false, true, 2, false, nil, nil, false
+                        )
+
+                        if nearestDist <= Config.InteractDistance then
+                            ESX.ShowHelpNotification(('กด ~INPUT_CONTEXT~ เพื่อขายผลผลิต (%s)'):format(nearestZone.label))
+                            if IsControlJustReleased(0, 38) then
+                                openMenu(nearestZone)
+                            end
+                        end
+                    elseif nearestDist <= Config.MidCheckDistance then
+                        sleep = 250
+                    end
                 end
             end
         end
@@ -84,7 +80,6 @@ CreateThread(function()
     end
 end)
 
--- [FIX #2] Client sends ONLY zoneId, itemKey, amount (NEVER price!)
 RegisterNUICallback('sellItem', function(data, cb)
     if not isMenuOpen or not activeZoneId then
         return cb({ ok = false, message = 'หน้าต่างถูกปิดแล้ว' })
@@ -100,7 +95,6 @@ RegisterNUICallback('close', function(_, cb)
     cb({ ok = true })
 end)
 
--- [FIX #4] Prevent stuck NUI cursor on player death or resource restart
 AddEventHandler('esx:onPlayerDeath', function()
     closeMenu()
 end)
